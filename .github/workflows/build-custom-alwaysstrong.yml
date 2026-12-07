@@ -1,0 +1,42 @@
+name: Build custom AlwaysStrong (patched engine)
+
+# 用途：用你提供的 TEESimulator-RS 模块 zip 替换 AlwaysStrong 默认捆绑的引擎，
+# 打成一体化包（TEESim + PIF + 自动化脚本），产物在 Actions 的 artifact 里。
+#
+# 前置：
+#   1. 把引擎 zip 放到仓库的 patches/teesim.zip（网页上传即可）
+#   2. Actions 里手动运行本 workflow
+on:
+  workflow_dispatch:
+    inputs:
+      tee_file:
+        description: "patches/teesim.zip"
+        required: false
+        default: "patches/teesim.zip"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show inputs
+        run: |
+          ls -l "${{ github.event.inputs.tee_file }}" || (echo "引擎 zip 不存在，先上传到该路径" && exit 1)
+          unzip -l "${{ github.event.inputs.tee_file }}" | head -20
+
+      - name: Build
+        run: |
+          chmod +x ./build.sh
+          ./build.sh --tee-file "${{ github.event.inputs.tee_file }}"
+
+      - name: List output
+        run: ls -lh out/
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlwaysStrong-custom
+          path: out/*.zip
+          retention-days: 14
